@@ -54,8 +54,16 @@ async def study(source, config):
         if parent is not None:
             model[parent]["edges"][path[-1]] = key
         model[key] = {"reply": reply, "edges": {}}
+        if config.get("fold_cycles", True):
+            cycle = next((n for n in reversed(ancestors) if model[n]["reply"] == reply), None)
+            if cycle is not None:
+                model[key]["edges"] = model[cycle]["edges"]
+                skipped.append([path, "repeated ancestor menu, reused edges"])
+                continue
         actions = list(choices(reply, config.get("buttons", [])))
         for page in reply["pages"]:
+            if page.get("media") and not page.get("photo"):
+                skipped.append([path, page["media"], "attachment omitted"])
             for row in page["rows"]:
                 for label, action in row:
                     if not action or action not in actions:
@@ -99,10 +107,14 @@ async def build(source, config, folder, external=False):
         shutil.copy(Path(__file__).with_name(file), folder)
     history = []
     for iteration in range(config.get("rounds", 3)):
+        if config.get("progress"):
+            print(f"Discovery pass {iteration + 1}", flush=True)
         model, paths, skipped = await study(source, config)
         save(folder / "model.json", model)
         generated = json.loads((folder / "model.json").read_text("utf8"))
         failed = []
+        if config.get("progress"):
+            print(f"Checking {len(paths)} paths against fresh replies", flush=True)
         for key, path in paths.items():
             try:
                 predicted = await walk(None, path, generated)
