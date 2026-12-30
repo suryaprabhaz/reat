@@ -1,0 +1,13 @@
+{
+  "yourtestbot": {
+    "id": 0,
+    "buttons": ["Help", "About", "Back", "Next"],
+    "commands": ["/help"],
+    "inputs": {},
+    "states": 20,
+    "depth": 4,
+    "rounds": 3,
+    "delay": 2,
+    "budget": 180
+  }
+}
